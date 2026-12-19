@@ -1,0 +1,480 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertCircle,
+  Database,
+  Eye,
+  HeartPulse,
+  Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Play,
+  Timer,
+  Zap,
+} from 'lucide-react';
+import { Valve3DViewer } from './components/Valve3DViewer';
+import { ValveCharts } from './components/ValveCharts';
+import { detectInitialLang, TRANSLATIONS, type Lang } from './i18n';
+import type {
+  AnatomyMode,
+  FluidFieldId,
+  LeafletFieldId,
+  PaletteId,
+  ValveFrameData,
+  ValveSimMetrics,
+  ValveSimParams,
+  ValveSimResponse,
+} from './types';
+
+const DEFAULT_PARAMS: ValveSimParams = {
+  anatomy: 'aortic_tricuspid',
+  annulus_diameter_mm: 24.0,
+  leaflet_modulus_kpa: 55,
+  driving_dp_mmhg: 65,
+  heart_rate_bpm: 72,
+  blood_viscosity_mpas: 3.5,
+};
+
+function makeCachedResp(m: ValveSimMetrics): ValveSimResponse {
+  return {
+    status: 'ok',
+    cached: true,
+    backend: 'cloudflare-kv-cache',
+    case_key: m.case_key,
+    metrics: m,
+    urls: {
+      metrics: `/api/results/${m.case_key}/metrics.json`,
+      bundles: [
+        `/api/results/${m.case_key}/bundle_0.json`,
+        `/api/results/${m.case_key}/bundle_1.json`,
+        `/api/results/${m.case_key}/bundle_2.json`,
+        `/api/results/${m.case_key}/bundle_3.json`,
+      ],
+    },
+  };
+}
+
+function estimateScale(p: ValveSimParams) {
+  const rho = 1060;
+  const mu = p.blood_viscosity_mpas * 1e-3;
+  const dpNetPa = 0.34 * p.driving_dp_mmhg * 133.322;
+  const uEst = Math.sqrt((2 * dpNetPa) / rho) * 0.85;
+  const re = (rho * uEst * (p.annulus_diameter_mm * 1e-3)) / mu;
+  return { uEst, re };
+}
+
+export const App: React.FC = () => {
+  const [lang, setLang] = useState<Lang>(detectInitialLang);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [params, setParams] = useState<ValveSimParams>(DEFAULT_PARAMS);
+
+  const [fluidField, setFluidField] = useState<FluidFieldId>('U_mag');
+  const [leafletField, setLeafletField] = useState<LeafletFieldId>('Stress_kpa');
+  const [palette, setPalette] = useState<PaletteId>('cardiac');
+  const [showChamber, setShowChamber] = useState(true);
+  const [wallOpacity, setWallOpacity] = useState(0.32);
+  const [cutaway, setCutaway] = useState(true);
+  const [showLong, setShowLong] = useState(true);
+  const [showCross, setShowCross] = useState(false);
+  const [showVortex, setShowVortex] = useState(true);
+  const [showStreams, setShowStreams] = useState(true);
+  const [showEdges, setShowEdges] = useState(false);
+
+  const [result, setResult] = useState<ValveSimResponse | null>(null);
+  const [frames, setFrames] = useState<ValveFrameData[]>([]);
+  const [framesLoading, setFramesLoading] = useState(false);
+  const [activeFrame, setActiveFrame] = useState(4);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(1);
+
+  const [cachedList, setCachedList] = useState<ValveSimMetrics[]>([]);
+  const [solving, setSolving] = useState(false);
+  const [error, setError] = useState('');
+
+  const t = TRANSLATIONS[lang];
+  const est = useMemo(() => estimateScale(params), [params]);
+
+  useEffect(() => {
+    document.title = t.pageTitle;
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    try { localStorage.setItem('ibamr_valve_lang', lang); } catch {}
+  }, [lang, t.pageTitle]);
+
+  // Load 4 frame bundles whenever result.case_key changes
+  useEffect(() => {
+    if (!result?.urls?.bundles?.length) return;
+    let cancelled = false;
+    setFramesLoading(true);
+    (async () => {
+      try {
+        const resps = await Promise.all(
+          result.urls.bundles.map(async (u) => {
+            const r = await fetch(u);
+            if (!r.ok) throw new Error(`Failed loading ${u}`);
+            return (await r.json()) as { frames: ValveFrameData[] };
+          })
+        );
+        if (cancelled) return;
+        const merged = resps.flatMap((x) => x.frames).sort((a, b) => a.idx - b.idx);
+        setFrames(merged);
+        setActiveFrame(Math.min(4, Math.max(0, merged.length - 1)));
+      } catch (e) {
+        if (!cancelled) setError((e as Error).message);
+      } finally {
+        if (!cancelled) setFramesLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [result?.case_key]);
+
+  // Fetch cached cases on boot
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/cases');
+        if (!res.ok) return;
+        const d = (await res.json()) as { cases?: ValveSimMetrics[] };
+        const list = d.cases ?? [];
+        setCachedList(list);
+        if (list.length > 0) {
+          setParams(list[0].params);
+          setResult(makeCachedResp(list[0]));
+        }
+      } catch {}
+    })();
+  }, []);
+
+  // Cardiac Beat Loop playback timer
+  useEffect(() => {
+    if (!playing || frames.length <= 1) return;
+    const ms = Math.max(70, Math.round(180 / speed));
+    const id = window.setInterval(() => {
+      setActiveFrame((prev) => (prev + 1) % frames.length);
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [playing, frames.length, speed]);
+
+  const handleSimulate = async () => {
+    setSolving(true);
+    setError('');
+    try {
+      const res = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+      const data = (await res.json()) as ValveSimResponse & { error?: string };
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+      setResult(data);
+      setParams(data.metrics.params);
+      const cr = await fetch('/api/cases');
+      if (cr.ok) {
+        const cd = (await cr.json()) as { cases?: ValveSimMetrics[] };
+        setCachedList(cd.cases ?? []);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSolving(false);
+    }
+  };
+
+  const k = result?.metrics.kpis;
+  const tm = result?.metrics.timing_sec;
+
+  const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
+    {
+      label: '🫀 正常主动脉三叶瓣 (55 kPa 柔软开合)',
+      p: { anatomy: 'aortic_tricuspid', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 55, driving_dp_mmhg: 65, heart_rate_bpm: 72, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🪨 钙化重度主动脉瓣狭窄 (260 kPa 僵硬瓣膜)',
+      p: { anatomy: 'aortic_tricuspid', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 260, driving_dp_mmhg: 95, heart_rate_bpm: 80, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '💔 二尖瓣双叶 + 腱索 E/A 灌注 (D=28 mm)',
+      p: { anatomy: 'mitral_bileaflet', annulus_diameter_mm: 28.0, leaflet_modulus_kpa: 45, driving_dp_mmhg: 45, heart_rate_bpm: 70, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🩸 左心室心肌收缩泵血 + 流出道瓣 FSI',
+      p: { anatomy: 'lv_chamber', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 50, driving_dp_mmhg: 75, heart_rate_bpm: 75, blood_viscosity_mpas: 3.5 },
+    },
+  ];
+
+  return (
+    <div className={`app-layout ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-top">
+            <div className="brand-badge">{t.badge}</div>
+            <div className="lang-switch">
+              <button type="button" className={lang === 'zh' ? 'active' : ''} onClick={() => setLang('zh')}>中文</button>
+              <button type="button" className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>EN</button>
+            </div>
+          </div>
+          <h1>{t.title}</h1>
+          <p>{t.subtitle}</p>
+        </div>
+
+        <section className="panel-section">
+          <div className="section-title"><HeartPulse size={14} /> {t.sectionInput}</div>
+
+          <div>
+            <span className="sub-label">{t.presetsTitle}</span>
+            <div className="preset-grid">
+              {PRESETS.map((item) => (
+                <button key={item.label} type="button" className="chip-preset" onClick={() => setParams(item.p)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="select-row">
+            <span>{t.anatomyLabel}</span>
+            <select
+              value={params.anatomy}
+              onChange={(e) => setParams({ ...params, anatomy: e.target.value as AnatomyMode })}
+            >
+              <option value="aortic_tricuspid">{t.anatAortic}</option>
+              <option value="mitral_bileaflet">{t.anatMitral}</option>
+              <option value="lv_chamber">{t.anatLV}</option>
+            </select>
+          </label>
+
+          <label className="input-row">
+            <div className="input-head">
+              <span>{t.diameter}</span>
+              <input type="number" min={18} max={34} step={0.5} value={params.annulus_diameter_mm} onChange={(e) => setParams({ ...params, annulus_diameter_mm: Number(e.target.value) })} />
+            </div>
+            <input type="range" min={18} max={34} step={0.5} value={params.annulus_diameter_mm} onChange={(e) => setParams({ ...params, annulus_diameter_mm: Number(e.target.value) })} />
+          </label>
+
+          <label className="input-row">
+            <div className="input-head">
+              <span>{t.modulus}</span>
+              <input type="number" min={25} max={450} step={5} value={params.leaflet_modulus_kpa} onChange={(e) => setParams({ ...params, leaflet_modulus_kpa: Number(e.target.value) })} />
+            </div>
+            <input type="range" min={25} max={450} step={5} value={params.leaflet_modulus_kpa} onChange={(e) => setParams({ ...params, leaflet_modulus_kpa: Number(e.target.value) })} />
+          </label>
+
+          <label className="input-row">
+            <div className="input-head">
+              <span>{t.dpDrive}</span>
+              <input type="number" min={20} max={120} step={5} value={params.driving_dp_mmhg} onChange={(e) => setParams({ ...params, driving_dp_mmhg: Number(e.target.value) })} />
+            </div>
+            <input type="range" min={20} max={120} step={5} value={params.driving_dp_mmhg} onChange={(e) => setParams({ ...params, driving_dp_mmhg: Number(e.target.value) })} />
+          </label>
+
+          <label className="input-row">
+            <div className="input-head">
+              <span>{t.heartRate}</span>
+              <input type="number" min={50} max={120} step={2} value={params.heart_rate_bpm} onChange={(e) => setParams({ ...params, heart_rate_bpm: Number(e.target.value) })} />
+            </div>
+            <input type="range" min={50} max={120} step={2} value={params.heart_rate_bpm} onChange={(e) => setParams({ ...params, heart_rate_bpm: Number(e.target.value) })} />
+          </label>
+
+          <label className="input-row">
+            <div className="input-head">
+              <span>{t.viscosity}</span>
+              <input type="number" min={2.5} max={6.0} step={0.1} value={params.blood_viscosity_mpas} onChange={(e) => setParams({ ...params, blood_viscosity_mpas: Number(e.target.value) })} />
+            </div>
+            <input type="range" min={2.5} max={6.0} step={0.1} value={params.blood_viscosity_mpas} onChange={(e) => setParams({ ...params, blood_viscosity_mpas: Number(e.target.value) })} />
+          </label>
+
+          <div className="live-est-card">
+            <span>{t.estBernoulli}: <strong>{est.uEst.toFixed(2)} m/s</strong></span>
+            <span>{t.estRe}: <strong>{Math.round(est.re)}</strong></span>
+          </div>
+
+          <button type="button" className="run-btn" disabled={solving} onClick={handleSimulate}>
+            {solving ? <Loader2 size={15} className="spin" /> : <Play size={15} />}
+            {solving ? t.runningBtn : t.runBtn}
+          </button>
+
+          {error && (
+            <div className="error-banner">
+              <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>{error}</span>
+            </div>
+          )}
+        </section>
+
+        <section className="panel-section">
+          <div className="section-title"><Eye size={14} /> {t.sectionDisplay}</div>
+
+          <label className="select-row">
+            <span>{t.fluidFieldLabel}</span>
+            <select value={fluidField} onChange={(e) => setFluidField(e.target.value as FluidFieldId)}>
+              <option value="U_mag">{t.fieldU}</option>
+              <option value="Vorticity_s">{t.fieldVort}</option>
+              <option value="p_mmhg">{t.fieldP}</option>
+            </select>
+          </label>
+
+          <label className="select-row">
+            <span>{t.leafFieldLabel}</span>
+            <select value={leafletField} onChange={(e) => setLeafletField(e.target.value as LeafletFieldId)}>
+              <option value="Stress_kpa">{t.leafStress}</option>
+              <option value="Disp_mm">{t.leafDisp}</option>
+              <option value="Leaflet_ID">{t.leafId}</option>
+            </select>
+          </label>
+
+          <label className="select-row">
+            <span>{t.paletteLabel}</span>
+            <select value={palette} onChange={(e) => setPalette(e.target.value as PaletteId)}>
+              <option value="cardiac">Cardiac Heat / Jet</option>
+              <option value="coolwarm">CoolWarm Divergence</option>
+              <option value="viridis">Viridis Scientific</option>
+            </select>
+          </label>
+
+          <label className="input-row">
+            <div className="input-head">
+              <span>{t.wallOpacity}</span>
+              <span>{Math.round(wallOpacity * 100)}%</span>
+            </div>
+            <input type="range" min={0.1} max={0.9} step={0.05} value={wallOpacity} onChange={(e) => setWallOpacity(Number(e.target.value))} />
+          </label>
+
+          <label className="check-row"><input type="checkbox" checked={showChamber} onChange={(e) => setShowChamber(e.target.checked)} /> {t.toggleChamber}</label>
+          <label className="check-row"><input type="checkbox" checked={cutaway} onChange={(e) => setCutaway(e.target.checked)} /> {t.toggleCutaway}</label>
+          <label className="check-row"><input type="checkbox" checked={showLong} onChange={(e) => setShowLong(e.target.checked)} /> {t.toggleLong}</label>
+          <label className="check-row"><input type="checkbox" checked={showCross} onChange={(e) => setShowCross(e.target.checked)} /> {t.toggleCross}</label>
+          <label className="check-row"><input type="checkbox" checked={showVortex} onChange={(e) => setShowVortex(e.target.checked)} /> {t.toggleVortex}</label>
+          <label className="check-row"><input type="checkbox" checked={showStreams} onChange={(e) => setShowStreams(e.target.checked)} /> {t.toggleStreams}</label>
+          <label className="check-row"><input type="checkbox" checked={showEdges} onChange={(e) => setShowEdges(e.target.checked)} /> {t.toggleMesh}</label>
+        </section>
+
+        {cachedList.length > 0 && (
+          <section className="panel-section">
+            <div className="section-title"><Database size={14} /> {t.recentCases}</div>
+            <div className="cache-list">
+              {cachedList.slice(0, 8).map((c) => (
+                <button
+                  key={c.case_key}
+                  type="button"
+                  className={`cache-item ${result?.case_key === c.case_key ? 'active' : ''}`}
+                  onClick={() => {
+                    setParams(c.params);
+                    setResult(makeCachedResp(c));
+                  }}
+                >
+                  <span>{c.params.anatomy} · D{c.params.annulus_diameter_mm} · E{c.params.leaflet_modulus_kpa}kPa</span>
+                  <strong>{c.kpis.peak_open_pct}%</strong>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </aside>
+
+      <main className="main-stage">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button type="button" className="icon-btn" onClick={() => setSidebarOpen((s) => !s)}>
+              {sidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+            </button>
+            {result && (
+              <>
+                <span className={`pill-meta ${result.cached ? 'pill-ok' : 'pill-live'}`}>
+                  <Zap size={12} /> {result.cached ? t.cachedTag : t.freshTag}
+                </span>
+                <span className="pill-meta">
+                  <Activity size={12} /> {t.meshLabel}: {k?.amr_finest_grid} · Re {k?.reynolds_peak}
+                </span>
+                {tm && (
+                  <span className="pill-meta">
+                    <Timer size={12} /> {t.solveTime}: {tm.total}s (IBAMR {tm.ibamr_fsi_3d}s)
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+            {result?.metrics.solver || 'IBAMR 3D IBFE + libMesh + SAMRAI AMR'}
+          </div>
+        </header>
+
+        {k && (
+          <div className="kpi-grid">
+            <div className="kpi-card">
+              <div className="kpi-label">{t.kpiJet}</div>
+              <div className="kpi-val">{k.peak_jet_velocity_ms} m/s</div>
+              <div className="kpi-sub">Re = {k.reynolds_peak}</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">{t.kpiOpen}</div>
+              <div className="kpi-val">{k.peak_open_pct}%</div>
+              <div className="kpi-sub">Close {k.coaptation_close_pct}%</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">{t.kpiEOA}</div>
+              <div className="kpi-val">{k.eoa_cm2} cm²</div>
+              <div className="kpi-sub">D = {result?.metrics.params.annulus_diameter_mm} mm</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">{t.kpiDP}</div>
+              <div className="kpi-val">{k.peak_dp_mmhg} mmHg</div>
+              <div className="kpi-sub">Mean {k.mean_sys_dp_mmhg} mmHg</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">{t.kpiStress}</div>
+              <div className="kpi-val">{k.peak_leaflet_stress_kpa} kPa</div>
+              <div className="kpi-sub">Disp {k.peak_leaflet_disp_mm} mm</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">{t.kpiVort}</div>
+              <div className="kpi-val">{k.peak_vorticity_s} s⁻¹</div>
+              <div className="kpi-sub">Regurg {k.regurg_fraction_pct}%</div>
+            </div>
+          </div>
+        )}
+
+        <Valve3DViewer
+          lang={lang}
+          result={result}
+          frames={frames}
+          framesLoading={framesLoading}
+          activeFrame={activeFrame}
+          onChangeFrame={(idx) => {
+            setPlaying(false);
+            setActiveFrame(idx);
+          }}
+          playing={playing}
+          onTogglePlay={() => setPlaying((p) => !p)}
+          speed={speed}
+          onChangeSpeed={setSpeed}
+          fluidField={fluidField}
+          leafletField={leafletField}
+          palette={palette}
+          showChamber={showChamber}
+          wallOpacity={wallOpacity}
+          cutaway={cutaway}
+          onToggleCutaway={() => setCutaway((c) => !c)}
+          showLong={showLong}
+          showCross={showCross}
+          showVortex={showVortex}
+          showStreams={showStreams}
+          showEdges={showEdges}
+          solving={solving}
+        />
+
+        {result && (
+          <ValveCharts
+            lang={lang}
+            metrics={result.metrics}
+            activeFrame={activeFrame}
+            onSelectFrame={(idx) => {
+              setPlaying(false);
+              setActiveFrame(idx);
+            }}
+          />
+        )}
+      </main>
+    </div>
+  );
+};
