@@ -75,18 +75,31 @@ function applyCtf(ctf: ReturnType<typeof vtkColorTransferFunction.newInstance>, 
   }
 }
 
+const TEXT_ENCODER = new TextEncoder();
+
 function parseVtp(xmlStr: string) {
-  const reader = vtkXMLPolyDataReader.newInstance();
-  reader.parseAsText(xmlStr);
-  return reader.getOutputData(0);
+  if (!xmlStr || !xmlStr.trim() || /NumberOfPoints="0"/.test(xmlStr)) {
+    return vtkPolyData.newInstance();
+  }
+  try {
+    const reader = vtkXMLPolyDataReader.newInstance();
+    const bytes = TEXT_ENCODER.encode(xmlStr);
+    const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    reader.parseAsArrayBuffer(buf);
+    return reader.getOutputData(0) || vtkPolyData.newInstance();
+  } catch (err) {
+    console.warn('parseVtp failed:', err);
+    return vtkPolyData.newInstance();
+  }
 }
 
 function clipChamberHalf(src: ReturnType<typeof vtkPolyData.newInstance>) {
-  const pts = src.getPoints();
-  const polys = src.getPolys();
+  const pts = src?.getPoints?.();
+  const polys = src?.getPolys?.();
   if (!pts || !polys) return src;
   const pArr = pts.getData();
   const conn = polys.getData();
+  if (!pArr || !conn || conn.length === 0) return src;
   const keep: number[] = [];
   let i = 0;
   while (i < conn.length) {
@@ -108,6 +121,8 @@ function clipChamberHalf(src: ReturnType<typeof vtkPolyData.newInstance>) {
     const arr = pdata.getArrayByIndex(k);
     if (arr) out.getPointData().addArray(arr);
   }
+  const normals = pdata.getNormals();
+  if (normals) out.getPointData().setNormals(normals);
   return out;
 }
 
@@ -342,12 +357,12 @@ export const Valve3DViewer: React.FC<Props> = ({
     acts.sliceCross.setVisibility(showCross);
 
     acts.vortexMap.setInputData(pf.vortex);
-    acts.vortex.setVisibility(showVortex);
+    acts.vortex.setVisibility(showVortex && (pf.vortex?.getNumberOfPolys?.() ?? 0) > 0);
 
     acts.streamsMap.setInputData(pf.streams);
     acts.streamsMap.setColorByArrayName(fluidField === 'Vorticity_s' || fluidField === 'p_mmhg' ? fluidField : 'U_mag');
     acts.streamsMap.setScalarRange(rangeFluid[0], rangeFluid[1]);
-    acts.streams.setVisibility(showStreams);
+    acts.streams.setVisibility(showStreams && (pf.streams?.getNumberOfLines?.() ?? 0) > 0);
 
     const caseId = result?.case_key || '';
     if (caseId && camInitDoneRef.current !== caseId) {
