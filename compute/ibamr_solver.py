@@ -40,7 +40,7 @@ class ValveSimParams:
 
     def normalized(self) -> "ValveSimParams":
         a_raw = str(self.anatomy).lower().strip()
-        if a_raw in ("mitral_bileaflet", "lv_chamber", "bicuspid_aortic", "tavr_bioprosthetic"):
+        if a_raw in ("mitral_bileaflet", "lv_chamber", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid"):
             anatomy = a_raw
         else:
             anatomy = "aortic_tricuspid"
@@ -673,7 +673,11 @@ SpongeLayerForceFunction {{
         if not bin_files:
             raise RuntimeError("IBAMR finished without emitting frame_*.bin")
 
-        p_base = 80.0 if p.anatomy in ("aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic") else (12.0 if p.anatomy == "mitral_bileaflet" else 75.0)
+        p_base = (
+            80.0
+            if p.anatomy in ("aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet")
+            else (18.0 if p.anatomy == "pulmonary_tricuspid" else (12.0 if p.anatomy == "mitral_bileaflet" else 75.0))
+        )
         all_frames_vtps: List[Dict[str, str]] = []
         frame_stats: List[Dict[str, float]] = []
 
@@ -725,7 +729,7 @@ SpongeLayerForceFunction {{
             }
 
         metrics = {
-            "rev": "v5-bav-tavr",
+            "rev": "v6-bmhv-pulm",
             "case_key": case_key,
             "solver": "IBAMR 3D (IBFEMethod + libMesh HEX8 + INSStaggered SAMRAI AMR)",
             "params": asdict(p),

@@ -61,7 +61,9 @@ enum AnatomyMode
     MITRAL_BILEAFLET = 1,
     LV_CHAMBER = 2,
     BICUSPID_AORTIC = 3,
-    TAVR_BIOPROSTHETIC = 4
+    TAVR_BIOPROSTHETIC = 4,
+    MECHANICAL_BILEAFLET = 5,
+    PULMONARY_TRICUSPID = 6
 };
 
 struct SimConfig
@@ -143,6 +145,24 @@ inline double chamber_radius_at(const double x, const double theta)
         const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
         const double s3 = std::sin(1.5 * theta);
         return R * (1.0 + 0.34 * s3 * s3 * env);
+    }
+    else if (g_cfg.mode == MECHANICAL_BILEAFLET)
+    {
+        // St. Jude BMHV: rigid sewing-ring constriction at annulus + smooth 2-lobed aortic root
+        const double ring = std::exp(-std::pow((x - g_cfg.x_valve) / (0.14 * g_cfg.D), 2.0));
+        const double x_sin = g_cfg.x_valve + 0.42 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / (0.45 * g_cfg.D), 2.0));
+        const double s2 = std::sin(theta);
+        return R * (1.0 - 0.06 * ring + 0.24 * (0.4 + 0.6 * s2 * s2) * env);
+    }
+    else if (g_cfg.mode == PULMONARY_TRICUSPID)
+    {
+        // Dilated main pulmonary artery trunk (Post-TOF / pulmonary hypertension remodeling)
+        const double s_rel = (x - g_cfg.x_valve) / (0.45 * g_cfg.D);
+        const double expand = 0.5 * (1.0 + std::tanh(1.8 * s_rel));
+        const double env = std::exp(-std::pow((x - (g_cfg.x_valve + 0.32 * g_cfg.D)) / (0.38 * g_cfg.D), 2.0));
+        const double s3 = std::sin(1.5 * theta);
+        return R * (1.0 + 0.22 * expand + 0.16 * s3 * s3 * env);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -303,6 +323,20 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
             specs.push_back({k * (2.0 * M_PI / 3.0) + M_PI / 6.0, M_PI / 3.0 * 0.96, 1.15, 0.06 * R});
         }
     }
+    else if (g_cfg.mode == MECHANICAL_BILEAFLET)
+    {
+        // St. Jude BMHV: two symmetric flat tilting pyrolytic-carbon leaflets creating central slit + 2 lateral jets
+        specs.push_back({0.0, M_PI * 0.46, 0.90, 0.14 * R});
+        specs.push_back({M_PI, M_PI * 0.46, 0.90, 0.14 * R});
+    }
+    else if (g_cfg.mode == PULMONARY_TRICUSPID)
+    {
+        // Thin compliant 3-cusp pulmonary valve
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.96, 0.92, 0.08 * R});
+        }
+    }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
         // Anterior mitral leaflet (larger curtain) + Posterior mitral leaflet
@@ -345,7 +379,9 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
             const double s_t = std::sin(th);
             // Semicircular U-shaped commissural hinge line seated flush against sinus wall
             const double arch = std::cos(0.47 * M_PI * u);
-            const double x_hinge = g_cfg.x_valve + 0.14 * g_cfg.D * (1.0 - arch);
+            const double x_hinge = (g_cfg.mode == MECHANICAL_BILEAFLET)
+                                       ? (g_cfg.x_valve)
+                                       : (g_cfg.x_valve + 0.14 * g_cfg.D * (1.0 - arch));
             const double r_wall = chamber_radius_at(x_hinge, th) * 0.99;
             // Smooth semi-closed reference state (r_cent ~ 0.42*R) with radial fibers prevents windsock stretch & drawstring lock
             const double r_target = (g_cfg.mode == MITRAL_BILEAFLET)
@@ -355,20 +391,44 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
             for (int iv = 0; iv <= nv; ++iv)
             {
                 const double v = static_cast<double>(iv) / static_cast<double>(nv); // 0=hinge, 1=free edge
-                const double x_mid = x_hinge + v * L_leaf * (0.45 + 0.48 * arch);
-                const double r_mid = r_wall * (1.0 - std::pow(v, 0.85)) + r_target * std::pow(v, 0.85);
-                const libMesh::Point p_mid(x_mid, r_mid * c_t, r_mid * s_t);
+                libMesh::Point p_mid;
+                libMesh::Point n_dir;
+                libMesh::Point f_dir;
 
-                // Approximate unit leaflet normal tilting along radial-axial flow
-                libMesh::Point t_u(-0.12 * std::sin(0.47 * M_PI * u), -s_t, c_t);
-                libMesh::Point t_v(L_leaf * 0.55, -(r_wall - r_target) * c_t, -(r_wall - r_target) * s_t);
-                libMesh::Point n_dir = t_u.cross(t_v);
-                if (n_dir.norm() < 1e-12) n_dir = libMesh::Point(0.3, c_t, s_t);
-                n_dir = n_dir.unit();
-                if ((n_dir(1) * c_t + n_dir(2) * s_t) < 0.0) n_dir = -n_dir;
+                if (g_cfg.mode == MECHANICAL_BILEAFLET)
+                {
+                    // Flat semicircular pyrolytic-carbon occluder plate hinged at y = +/-0.26*R, leaving central slit!
+                    const double sgn = (k == 0) ? +1.0 : -1.0;
+                    const double z_max = 0.86 * R * std::sqrt(std::max(0.18, 1.0 - 0.55 * v * v));
+                    const double z_pt = u * z_max;
+                    const double y_hinge = sgn * 0.26 * R;
+                    const double y_tip = sgn * 0.78 * R;
+                    const double y_pt = y_hinge + v * (y_tip - y_hinge) * 0.85;
+                    const double x_pt = g_cfg.x_valve + v * L_leaf * 0.78;
+                    p_mid = libMesh::Point(x_pt, y_pt, z_pt);
+                    libMesh::Point t_u(0.0, 0.0, 1.0);
+                    libMesh::Point t_v(L_leaf * 0.78, (y_tip - y_hinge) * 0.85, 0.0);
+                    n_dir = t_u.cross(t_v).unit();
+                    if (n_dir(1) * sgn < 0.0) n_dir = -n_dir;
+                    f_dir = t_v.unit();
+                }
+                else
+                {
+                    const double x_mid = x_hinge + v * L_leaf * (0.45 + 0.48 * arch);
+                    const double r_mid = r_wall * (1.0 - std::pow(v, 0.85)) + r_target * std::pow(v, 0.85);
+                    p_mid = libMesh::Point(x_mid, r_mid * c_t, r_mid * s_t);
 
-                // Radial hinge-to-tip fiber orientation resists axial windsock stretch while allowing hinged opening
-                const libMesh::Point f_dir = (t_v.norm() > 1e-12) ? t_v.unit() : libMesh::Point(1.0, 0.0, 0.0);
+                    // Approximate unit leaflet normal tilting along radial-axial flow
+                    libMesh::Point t_u(-0.12 * std::sin(0.47 * M_PI * u), -s_t, c_t);
+                    libMesh::Point t_v(L_leaf * 0.55, -(r_wall - r_target) * c_t, -(r_wall - r_target) * s_t);
+                    n_dir = t_u.cross(t_v);
+                    if (n_dir.norm() < 1e-12) n_dir = libMesh::Point(0.3, c_t, s_t);
+                    n_dir = n_dir.unit();
+                    if ((n_dir(1) * c_t + n_dir(2) * s_t) < 0.0) n_dir = -n_dir;
+
+                    // Radial hinge-to-tip fiber orientation resists axial windsock stretch while allowing hinged opening
+                    f_dir = (t_v.norm() > 1e-12) ? t_v.unit() : libMesh::Point(1.0, 0.0, 0.0);
+                }
 
                 for (int iw = 0; iw <= nw; ++iw)
                 {
@@ -1002,6 +1062,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = BICUSPID_AORTIC;
         else if (anatomy_str == "tavr_bioprosthetic")
             g_cfg.mode = TAVR_BIOPROSTHETIC;
+        else if (anatomy_str == "mechanical_bileaflet")
+            g_cfg.mode = MECHANICAL_BILEAFLET;
+        else if (anatomy_str == "pulmonary_tricuspid")
+            g_cfg.mode = PULMONARY_TRICUSPID;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 

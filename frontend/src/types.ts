@@ -2,6 +2,8 @@ export type AnatomyMode =
   | 'aortic_tricuspid'
   | 'bicuspid_aortic'
   | 'tavr_bioprosthetic'
+  | 'mechanical_bileaflet'
+  | 'pulmonary_tricuspid'
   | 'mitral_bileaflet'
   | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';

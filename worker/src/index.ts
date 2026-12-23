@@ -9,7 +9,7 @@ export interface Env {
 }
 
 interface ValveSimParams {
-  anatomy: 'aortic_tricuspid' | 'bicuspid_aortic' | 'tavr_bioprosthetic' | 'mitral_bileaflet' | 'lv_chamber';
+  anatomy: 'aortic_tricuspid' | 'bicuspid_aortic' | 'tavr_bioprosthetic' | 'mechanical_bileaflet' | 'pulmonary_tricuspid' | 'mitral_bileaflet' | 'lv_chamber';
   annulus_diameter_mm: number;
   leaflet_modulus_kpa: number;
   driving_dp_mmhg: number;
@@ -47,11 +47,15 @@ function normalize(raw: Partial<ValveSimParams>): ValveSimParams {
       ? 'bicuspid_aortic'
       : aRaw === 'tavr_bioprosthetic'
         ? 'tavr_bioprosthetic'
-        : aRaw === 'mitral_bileaflet'
-          ? 'mitral_bileaflet'
-          : aRaw === 'lv_chamber'
-            ? 'lv_chamber'
-            : 'aortic_tricuspid';
+        : aRaw === 'mechanical_bileaflet'
+          ? 'mechanical_bileaflet'
+          : aRaw === 'pulmonary_tricuspid'
+            ? 'pulmonary_tricuspid'
+            : aRaw === 'mitral_bileaflet'
+              ? 'mitral_bileaflet'
+              : aRaw === 'lv_chamber'
+                ? 'lv_chamber'
+                : 'aortic_tricuspid';
   const annulus_diameter_mm = Number(Math.min(Math.max(Number(raw.annulus_diameter_mm ?? 24.0), 18.0), 34.0).toFixed(1));
   const leaflet_modulus_kpa = Number(Math.min(Math.max(Number(raw.leaflet_modulus_kpa ?? 55), 25), 450).toFixed(0));
   const driving_dp_mmhg = Number(Math.min(Math.max(Number(raw.driving_dp_mmhg ?? 65), 20), 120).toFixed(0));

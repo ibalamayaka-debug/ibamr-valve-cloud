@@ -186,6 +186,22 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '⚙️ 圣犹达双叶机械瓣 BMHV (240 kPa 刚性双片 · 三股射流)',
+      p: { anatomy: 'mechanical_bileaflet', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 240, driving_dp_mmhg: 75, heart_rate_bpm: 75, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🫁 肺动脉瓣 & 扩张肺动脉干 (D=27 mm · 28 mmHg 低压)',
+      p: { anatomy: 'pulmonary_tricuspid', annulus_diameter_mm: 27.0, leaflet_modulus_kpa: 35, driving_dp_mmhg: 28, heart_rate_bpm: 70, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🪨 重度钙化二叶主动脉瓣狭窄 (BAV 320 kPa · 115 mmHg)',
+      p: { anatomy: 'bicuspid_aortic', annulus_diameter_mm: 23.0, leaflet_modulus_kpa: 320, driving_dp_mmhg: 115, heart_rate_bpm: 85, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🩺 TAVR 瓣叶增厚/血栓退化 (HALT 260 kPa · D=21 mm)',
+      p: { anatomy: 'tavr_bioprosthetic', annulus_diameter_mm: 21.0, leaflet_modulus_kpa: 260, driving_dp_mmhg: 95, heart_rate_bpm: 82, blood_viscosity_mpas: 3.5 },
+    },
+    {
       label: '🌀 先天性二叶主动脉瓣 BAV (偏心射流 + 升主动脉扩张)',
       p: { anatomy: 'bicuspid_aortic', annulus_diameter_mm: 25.0, leaflet_modulus_kpa: 145, driving_dp_mmhg: 88, heart_rate_bpm: 78, blood_viscosity_mpas: 3.5 },
     },
@@ -257,6 +273,8 @@ export const App: React.FC = () => {
               <option value="aortic_tricuspid">{t.anatAortic}</option>
               <option value="bicuspid_aortic">{t.anatBav}</option>
               <option value="tavr_bioprosthetic">{t.anatTavr}</option>
+              <option value="mechanical_bileaflet">{t.anatBmhv}</option>
+              <option value="pulmonary_tricuspid">{t.anatPulm}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>
@@ -371,7 +389,7 @@ export const App: React.FC = () => {
           <section className="panel-section">
             <div className="section-title"><Database size={14} /> {t.recentCases}</div>
             <div className="cache-list">
-              {cachedList.slice(0, 8).map((c) => (
+              {cachedList.slice(0, 16).map((c) => (
                 <button
                   key={c.case_key}
                   type="button"
