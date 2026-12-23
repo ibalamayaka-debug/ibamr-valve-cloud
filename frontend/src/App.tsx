@@ -186,6 +186,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '📎 经导管 MitraClip 缘对缘双瓣口修复 (8字缩腰 + 双孔射流 · D=28 mm)',
+      p: { anatomy: 'mitraclip_double_orifice', annulus_diameter_mm: 28.0, leaflet_modulus_kpa: 52, driving_dp_mmhg: 32, heart_rate_bpm: 74, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🌸 Ozaki 自体心包主动脉瓣重建 AVNeo (高对合柔顺三叶 · D=25 mm)',
+      p: { anatomy: 'ozaki_neocuspidization', annulus_diameter_mm: 25.0, leaflet_modulus_kpa: 44, driving_dp_mmhg: 66, heart_rate_bpm: 70, blood_viscosity_mpas: 3.5 },
+    },
+    {
       label: '🛡️ David V 保留主动脉瓣人工血管再植 (Valsalva 新窦 + 深度对合)',
       p: { anatomy: 'aortic_root_david', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 52, driving_dp_mmhg: 68, heart_rate_bpm: 70, blood_viscosity_mpas: 3.5 },
     },
@@ -315,6 +323,8 @@ export const App: React.FC = () => {
               <option value="mitral_annuloplasty_ring">{t.anatAnnuloplasty}</option>
               <option value="aortic_root_david">{t.anatDavid}</option>
               <option value="ebstein_tricuspid">{t.anatEbstein}</option>
+              <option value="mitraclip_double_orifice">{t.anatMitraClip}</option>
+              <option value="ozaki_neocuspidization">{t.anatOzaki}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>

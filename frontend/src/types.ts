@@ -12,6 +12,8 @@ export type AnatomyMode =
   | 'mitral_annuloplasty_ring'
   | 'aortic_root_david'
   | 'ebstein_tricuspid'
+  | 'mitraclip_double_orifice'
+  | 'ozaki_neocuspidization'
   | 'mitral_bileaflet'
   | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';

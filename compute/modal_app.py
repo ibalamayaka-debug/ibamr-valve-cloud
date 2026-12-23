@@ -52,9 +52,9 @@ def fastapi_app():
     def health():
         return {
             "status": "ok",
-            "rev": "v10-david-ebstein",
+            "rev": "v11-mitraclip-ozaki",
             "engine": "IBAMR-3D-IBFEMethod-libMesh-SAMRAI-AMR",
-            "anatomies": ["aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "mitral_annuloplasty_ring", "aortic_root_david", "ebstein_tricuspid", "mitral_bileaflet", "lv_chamber"],
+            "anatomies": ["aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "mitral_annuloplasty_ring", "aortic_root_david", "ebstein_tricuspid", "mitraclip_double_orifice", "ozaki_neocuspidization", "mitral_bileaflet", "lv_chamber"],
         }
 
     @web_app.post("/simulate")

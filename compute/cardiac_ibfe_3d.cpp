@@ -71,7 +71,9 @@ enum AnatomyMode
     UNICUSPID_AORTIC = 11,
     MITRAL_ANNULOPLASTY_RING = 12,
     AORTIC_ROOT_DAVID = 13,
-    EBSTEIN_TRICUSPID = 14
+    EBSTEIN_TRICUSPID = 14,
+    MITRACLIP_DOUBLE_ORIFICE = 15,
+    OZAKI_NEOCUSPID = 16
 };
 
 struct SimConfig
@@ -240,6 +242,24 @@ inline double chamber_radius_at(const double x, const double theta)
         const double expand = 0.5 * (1.0 + std::tanh(1.9 * s_rel));
         const double asym = 0.16 * std::cos(theta);
         return R * (1.0 + (0.40 + asym) * expand);
+    }
+    else if (g_cfg.mode == MITRACLIP_DOUBLE_ORIFICE)
+    {
+        // Transcatheter MitraClip Edge-to-Edge Repair: figure-of-eight pinched central waist -> remodeled LV chamber!
+        const double s_rel = (x - (g_cfg.x_valve - 0.10 * g_cfg.D)) / (0.34 * g_cfg.D);
+        const double expand = 0.5 * (1.0 + std::tanh(2.3 * s_rel));
+        const double clip_env = std::exp(-std::pow((x - g_cfg.x_valve) / (0.26 * g_cfg.D), 2.0));
+        const double pinch = -0.14 * std::cos(2.0 * theta) * clip_env;
+        return R * (1.0 + pinch + 0.34 * expand);
+    }
+    else if (g_cfg.mode == OZAKI_NEOCUSPID)
+    {
+        // Ozaki AVNeo Autologous Pericardial Reconstruction: spacious tri-lobed native Valsalva sinuses (+26% bulge)
+        const double x_sin = g_cfg.x_valve + 0.40 * g_cfg.D;
+        const double w_sin = 0.44 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double s3 = std::sin(1.5 * theta);
+        return R * (1.0 + 0.26 * s3 * s3 * env);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -469,6 +489,22 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         specs.push_back({0.0, M_PI * 0.52, 1.32, -0.04 * R});
         specs.push_back({0.78 * M_PI, M_PI * 0.24, 0.68, 0.28 * R});
         specs.push_back({1.35 * M_PI, M_PI * 0.24, 0.64, 0.30 * R});
+    }
+    else if (g_cfg.mode == MITRACLIP_DOUBLE_ORIFICE)
+    {
+        // MitraClip Edge-to-Edge Double-Orifice: central clipped bridge flanked by dual medial & lateral mitral orifices!
+        specs.push_back({0.0, M_PI * 0.26, 1.06, -0.10 * R});
+        specs.push_back({M_PI, M_PI * 0.26, 1.06, -0.10 * R});
+        specs.push_back({0.5 * M_PI, M_PI * 0.18, 0.86, 0.16 * R});
+        specs.push_back({1.5 * M_PI, M_PI * 0.18, 0.86, 0.16 * R});
+    }
+    else if (g_cfg.mode == OZAKI_NEOCUSPID)
+    {
+        // Ozaki AVNeo: 3 tall generous autologous pericardial cusps (deep coaptation height + wide systolic opening!)
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.98, 1.18, 0.01 * R});
+        }
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -1215,6 +1251,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = AORTIC_ROOT_DAVID;
         else if (anatomy_str == "ebstein_tricuspid")
             g_cfg.mode = EBSTEIN_TRICUSPID;
+        else if (anatomy_str == "mitraclip_double_orifice")
+            g_cfg.mode = MITRACLIP_DOUBLE_ORIFICE;
+        else if (anatomy_str == "ozaki_neocuspidization")
+            g_cfg.mode = OZAKI_NEOCUSPID;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 

@@ -40,7 +40,7 @@ class ValveSimParams:
 
     def normalized(self) -> "ValveSimParams":
         a_raw = str(self.anatomy).lower().strip()
-        if a_raw in ("mitral_bileaflet", "lv_chamber", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "mitral_annuloplasty_ring", "aortic_root_david", "ebstein_tricuspid"):
+        if a_raw in ("mitral_bileaflet", "lv_chamber", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "mitral_annuloplasty_ring", "aortic_root_david", "ebstein_tricuspid", "mitraclip_double_orifice", "ozaki_neocuspidization"):
             anatomy = a_raw
         else:
             anatomy = "aortic_tricuspid"
@@ -675,8 +675,8 @@ SpongeLayerForceFunction {{
 
         p_base = (
             80.0
-            if p.anatomy in ("aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "aortic_root_david")
-            else (18.0 if p.anatomy == "pulmonary_tricuspid" else (8.0 if p.anatomy in ("tricuspid_valve", "venous_bileaflet", "ebstein_tricuspid") else (12.0 if p.anatomy in ("mitral_bileaflet", "mitral_annuloplasty_ring") else 75.0)))
+            if p.anatomy in ("aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "aortic_root_david", "ozaki_neocuspidization")
+            else (18.0 if p.anatomy == "pulmonary_tricuspid" else (8.0 if p.anatomy in ("tricuspid_valve", "venous_bileaflet", "ebstein_tricuspid") else (12.0 if p.anatomy in ("mitral_bileaflet", "mitral_annuloplasty_ring", "mitraclip_double_orifice") else 75.0)))
         )
         all_frames_vtps: List[Dict[str, str]] = []
         frame_stats: List[Dict[str, float]] = []

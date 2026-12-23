@@ -23,6 +23,8 @@ interface ValveSimParams {
     | 'mitral_annuloplasty_ring'
     | 'aortic_root_david'
     | 'ebstein_tricuspid'
+    | 'mitraclip_double_orifice'
+    | 'ozaki_neocuspidization'
     | 'mitral_bileaflet'
     | 'lv_chamber';
   annulus_diameter_mm: number;
@@ -82,7 +84,11 @@ function normalize(raw: Partial<ValveSimParams>): ValveSimParams {
                           ? 'aortic_root_david'
                           : aRaw === 'ebstein_tricuspid'
                             ? 'ebstein_tricuspid'
-                            : aRaw === 'mitral_bileaflet'
+                            : aRaw === 'mitraclip_double_orifice'
+                              ? 'mitraclip_double_orifice'
+                              : aRaw === 'ozaki_neocuspidization'
+                                ? 'ozaki_neocuspidization'
+                                : aRaw === 'mitral_bileaflet'
                   ? 'mitral_bileaflet'
                   : aRaw === 'lv_chamber'
                     ? 'lv_chamber'
