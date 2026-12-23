@@ -186,6 +186,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '🛡️ David V 保留主动脉瓣人工血管再植 (Valsalva 新窦 + 深度对合)',
+      p: { anatomy: 'aortic_root_david', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 52, driving_dp_mmhg: 68, heart_rate_bpm: 70, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '⛵ 先天性 Ebstein 三尖瓣下移畸形 (帆状巨大前叶 + 房化右室)',
+      p: { anatomy: 'ebstein_tricuspid', annulus_diameter_mm: 32.0, leaflet_modulus_kpa: 36, driving_dp_mmhg: 24, heart_rate_bpm: 82, blood_viscosity_mpas: 3.6 },
+    },
+    {
       label: '🔑 先天性单叶主动脉瓣 UAV (融合穹窿 + 偏心钥匙孔射流 · 180 kPa)',
       p: { anatomy: 'unicuspid_aortic', annulus_diameter_mm: 21.0, leaflet_modulus_kpa: 180, driving_dp_mmhg: 95, heart_rate_bpm: 78, blood_viscosity_mpas: 3.6 },
     },
@@ -305,6 +313,8 @@ export const App: React.FC = () => {
               <option value="marfan_root_aneurysm">{t.anatMarfan}</option>
               <option value="unicuspid_aortic">{t.anatUav}</option>
               <option value="mitral_annuloplasty_ring">{t.anatAnnuloplasty}</option>
+              <option value="aortic_root_david">{t.anatDavid}</option>
+              <option value="ebstein_tricuspid">{t.anatEbstein}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>

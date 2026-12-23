@@ -69,7 +69,9 @@ enum AnatomyMode
     QUADRICUSPID_AORTIC = 9,
     MARFAN_ROOT_ANEURYSM = 10,
     UNICUSPID_AORTIC = 11,
-    MITRAL_ANNULOPLASTY_RING = 12
+    MITRAL_ANNULOPLASTY_RING = 12,
+    AORTIC_ROOT_DAVID = 13,
+    EBSTEIN_TRICUSPID = 14
 };
 
 struct SimConfig
@@ -222,6 +224,22 @@ inline double chamber_radius_at(const double x, const double theta)
         const double ring_env = std::exp(-std::pow((x - g_cfg.x_valve) / (0.28 * g_cfg.D), 2.0));
         const double saddle = -0.11 * std::cos(2.0 * theta) * ring_env;
         return R * (1.0 + saddle + 0.30 * expand);
+    }
+    else if (g_cfg.mode == AORTIC_ROOT_DAVID)
+    {
+        // David V Valve-Sparing Valsalva Dacron Graft: smooth symmetric neo-sinus bulge (+22%) tapering sharply at STJ collar!
+        const double x_sin = g_cfg.x_valve + 0.34 * g_cfg.D;
+        const double w_sin = 0.36 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        return R * (1.0 + 0.22 * env);
+    }
+    else if (g_cfg.mode == EBSTEIN_TRICUSPID)
+    {
+        // Congenital Ebstein's Anomaly: markedly dilated atrialized right heart cavity (+44% asymmetric bulge)
+        const double s_rel = (x - (g_cfg.x_valve - 0.14 * g_cfg.D)) / (0.38 * g_cfg.D);
+        const double expand = 0.5 * (1.0 + std::tanh(1.9 * s_rel));
+        const double asym = 0.16 * std::cos(theta);
+        return R * (1.0 + (0.40 + asym) * expand);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -436,6 +454,21 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         // Repaired Mitral Valve inside rigid saddle annuloplasty ring: tight anterior/posterior deep coaptation
         specs.push_back({0.0, M_PI * 0.54, 1.08, -0.06 * R});
         specs.push_back({M_PI, M_PI * 0.44, 0.88, 0.08 * R});
+    }
+    else if (g_cfg.mode == AORTIC_ROOT_DAVID)
+    {
+        // David V Valve-Sparing Reimplantation: 3 restored symmetric pliable native aortic cusps with deep central coaptation!
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.96, 1.08, 0.02 * R});
+        }
+    }
+    else if (g_cfg.mode == EBSTEIN_TRICUSPID)
+    {
+        // Ebstein's Anomaly: huge redundant sail-like anterior leaflet + tethered short septal & posterior leaflets -> severe TR gap!
+        specs.push_back({0.0, M_PI * 0.52, 1.32, -0.04 * R});
+        specs.push_back({0.78 * M_PI, M_PI * 0.24, 0.68, 0.28 * R});
+        specs.push_back({1.35 * M_PI, M_PI * 0.24, 0.64, 0.30 * R});
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -1178,6 +1211,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = UNICUSPID_AORTIC;
         else if (anatomy_str == "mitral_annuloplasty_ring")
             g_cfg.mode = MITRAL_ANNULOPLASTY_RING;
+        else if (anatomy_str == "aortic_root_david")
+            g_cfg.mode = AORTIC_ROOT_DAVID;
+        else if (anatomy_str == "ebstein_tricuspid")
+            g_cfg.mode = EBSTEIN_TRICUSPID;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 

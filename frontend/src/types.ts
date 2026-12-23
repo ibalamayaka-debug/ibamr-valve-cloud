@@ -10,6 +10,8 @@ export type AnatomyMode =
   | 'marfan_root_aneurysm'
   | 'unicuspid_aortic'
   | 'mitral_annuloplasty_ring'
+  | 'aortic_root_david'
+  | 'ebstein_tricuspid'
   | 'mitral_bileaflet'
   | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';
