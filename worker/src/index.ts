@@ -19,6 +19,8 @@ interface ValveSimParams {
     | 'venous_bileaflet'
     | 'quadricuspid_aortic'
     | 'marfan_root_aneurysm'
+    | 'unicuspid_aortic'
+    | 'mitral_annuloplasty_ring'
     | 'mitral_bileaflet'
     | 'lv_chamber';
   annulus_diameter_mm: number;
@@ -70,7 +72,11 @@ function normalize(raw: Partial<ValveSimParams>): ValveSimParams {
                   ? 'quadricuspid_aortic'
                   : aRaw === 'marfan_root_aneurysm'
                     ? 'marfan_root_aneurysm'
-                    : aRaw === 'mitral_bileaflet'
+                    : aRaw === 'unicuspid_aortic'
+                      ? 'unicuspid_aortic'
+                      : aRaw === 'mitral_annuloplasty_ring'
+                        ? 'mitral_annuloplasty_ring'
+                        : aRaw === 'mitral_bileaflet'
                   ? 'mitral_bileaflet'
                   : aRaw === 'lv_chamber'
                     ? 'lv_chamber'

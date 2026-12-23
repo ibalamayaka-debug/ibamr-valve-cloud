@@ -67,7 +67,9 @@ enum AnatomyMode
     TRICUSPID_VALVE = 7,
     VENOUS_BILEAFLET = 8,
     QUADRICUSPID_AORTIC = 9,
-    MARFAN_ROOT_ANEURYSM = 10
+    MARFAN_ROOT_ANEURYSM = 10,
+    UNICUSPID_AORTIC = 11,
+    MITRAL_ANNULOPLASTY_RING = 12
 };
 
 struct SimConfig
@@ -202,6 +204,24 @@ inline double chamber_radius_at(const double x, const double theta)
         const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
         const double s3 = std::sin(1.5 * theta);
         return R * (1.0 + (0.32 + 0.14 * s3 * s3) * env);
+    }
+    else if (g_cfg.mode == UNICUSPID_AORTIC)
+    {
+        // Congenital Unicuspid Aortic Valve (UAV): single-commissure asymmetric root + post-stenotic ascending dilatation
+        const double x_sin = g_cfg.x_valve + 0.42 * g_cfg.D;
+        const double w_sin = 0.50 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double asym = 0.5 * (1.0 - std::cos(theta));
+        return R * (1.0 + (0.14 + 0.22 * asym) * env);
+    }
+    else if (g_cfg.mode == MITRAL_ANNULOPLASTY_RING)
+    {
+        // Saddle-shaped D-ring mitral annuloplasty repair: narrowed elliptical annulus -> remodeled LV chamber
+        const double s_rel = (x - (g_cfg.x_valve - 0.10 * g_cfg.D)) / (0.34 * g_cfg.D);
+        const double expand = 0.5 * (1.0 + std::tanh(2.4 * s_rel));
+        const double ring_env = std::exp(-std::pow((x - g_cfg.x_valve) / (0.28 * g_cfg.D), 2.0));
+        const double saddle = -0.11 * std::cos(2.0 * theta) * ring_env;
+        return R * (1.0 + saddle + 0.30 * expand);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -404,6 +424,18 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         {
             specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.94, 0.96, 0.22 * R});
         }
+    }
+    else if (g_cfg.mode == UNICUSPID_AORTIC)
+    {
+        // Congenital Unicuspid Aortic Valve (UAV): fused horseshoe major dome + tiny hypoplastic commissural flap -> eccentric keyhole jet!
+        specs.push_back({0.0, M_PI * 0.68, 1.12, 0.04 * R});
+        specs.push_back({M_PI, M_PI * 0.22, 0.72, 0.24 * R});
+    }
+    else if (g_cfg.mode == MITRAL_ANNULOPLASTY_RING)
+    {
+        // Repaired Mitral Valve inside rigid saddle annuloplasty ring: tight anterior/posterior deep coaptation
+        specs.push_back({0.0, M_PI * 0.54, 1.08, -0.06 * R});
+        specs.push_back({M_PI, M_PI * 0.44, 0.88, 0.08 * R});
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -1142,6 +1174,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = QUADRICUSPID_AORTIC;
         else if (anatomy_str == "marfan_root_aneurysm")
             g_cfg.mode = MARFAN_ROOT_ANEURYSM;
+        else if (anatomy_str == "unicuspid_aortic")
+            g_cfg.mode = UNICUSPID_AORTIC;
+        else if (anatomy_str == "mitral_annuloplasty_ring")
+            g_cfg.mode = MITRAL_ANNULOPLASTY_RING;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 

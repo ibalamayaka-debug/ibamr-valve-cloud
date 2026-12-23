@@ -186,6 +186,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '🔑 先天性单叶主动脉瓣 UAV (融合穹窿 + 偏心钥匙孔射流 · 180 kPa)',
+      p: { anatomy: 'unicuspid_aortic', annulus_diameter_mm: 21.0, leaflet_modulus_kpa: 180, driving_dp_mmhg: 95, heart_rate_bpm: 78, blood_viscosity_mpas: 3.6 },
+    },
+    {
+      label: '💍 二尖瓣鞍形刚性成形环修复 (椭圆缩环 + 深度对合 · D=26 mm)',
+      p: { anatomy: 'mitral_annuloplasty_ring', annulus_diameter_mm: 26.0, leaflet_modulus_kpa: 48, driving_dp_mmhg: 35, heart_rate_bpm: 72, blood_viscosity_mpas: 3.5 },
+    },
+    {
       label: '🍀 先天性四叶主动脉瓣 QAV (3 大叶 + 1 副叶 · D=24 mm)',
       p: { anatomy: 'quadricuspid_aortic', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 65, driving_dp_mmhg: 70, heart_rate_bpm: 74, blood_viscosity_mpas: 3.5 },
     },
@@ -295,6 +303,8 @@ export const App: React.FC = () => {
               <option value="venous_bileaflet">{t.anatVenous}</option>
               <option value="quadricuspid_aortic">{t.anatQav}</option>
               <option value="marfan_root_aneurysm">{t.anatMarfan}</option>
+              <option value="unicuspid_aortic">{t.anatUav}</option>
+              <option value="mitral_annuloplasty_ring">{t.anatAnnuloplasty}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>
