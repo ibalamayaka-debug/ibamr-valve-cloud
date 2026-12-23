@@ -75,7 +75,9 @@ enum AnatomyMode
     MITRACLIP_DOUBLE_ORIFICE = 15,
     OZAKI_NEOCUSPID = 16,
     ROSS_AUTOGRAFT = 17,
-    TRANSCATHETER_TMVR = 18
+    TRANSCATHETER_TMVR = 18,
+    VALVE_IN_VALVE_TAVR = 19,
+    MELODY_TPVR = 20
 };
 
 struct SimConfig
@@ -279,6 +281,22 @@ inline double chamber_radius_at(const double x, const double theta)
         const double expand = 0.5 * (1.0 + std::tanh(2.4 * s_rel));
         const double stent_env = std::exp(-std::pow((x - g_cfg.x_valve) / (0.28 * g_cfg.D), 2.0));
         return R * (1.0 - 0.08 * stent_env + 0.36 * expand);
+    }
+    else if (g_cfg.mode == VALVE_IN_VALVE_TAVR)
+    {
+        // Valve-in-Valve TAVR inside degenerated surgical bioprosthesis: tight double-stent ring (-13% waist) + Valsalva neo-sinuses
+        const double waist_env = std::exp(-std::pow((x - g_cfg.x_valve) / (0.24 * g_cfg.D), 2.0));
+        const double x_sin = g_cfg.x_valve + 0.44 * g_cfg.D;
+        const double sin_env = std::exp(-std::pow((x - x_sin) / (0.42 * g_cfg.D), 2.0));
+        const double s3 = std::sin(1.5 * theta);
+        return R * (1.0 - 0.13 * waist_env + 0.18 * s3 * s3 * sin_env);
+    }
+    else if (g_cfg.mode == MELODY_TPVR)
+    {
+        // Transcatheter Pulmonary Valve Replacement (Melody TPVR bovine jugular venous valve inside RV-PA conduit)
+        const double x_c = g_cfg.x_valve + 0.36 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_c) / (0.50 * g_cfg.D), 2.0));
+        return R * (1.0 + 0.12 * env);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -539,6 +557,22 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         for (int k = 0; k < 3; ++k)
         {
             specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.94, 0.96, 0.04 * R});
+        }
+    }
+    else if (g_cfg.mode == VALVE_IN_VALVE_TAVR)
+    {
+        // ViV-TAVR: 3 radially constrained intra-annular bioprosthetic leaflets (elevated transvalvular gradient!)
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.92, 0.94, 0.02 * R});
+        }
+    }
+    else if (g_cfg.mode == MELODY_TPVR)
+    {
+        // Melody TPVR: 3 ultra-thin compliant bovine jugular venous leaflets inside pulmonary conduit
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.96, 1.06, 0.01 * R});
         }
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
@@ -1294,6 +1328,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = ROSS_AUTOGRAFT;
         else if (anatomy_str == "transcatheter_tmvr_valve")
             g_cfg.mode = TRANSCATHETER_TMVR;
+        else if (anatomy_str == "valve_in_valve_tavr")
+            g_cfg.mode = VALVE_IN_VALVE_TAVR;
+        else if (anatomy_str == "melody_tpvr_conduit")
+            g_cfg.mode = MELODY_TPVR;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 

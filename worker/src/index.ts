@@ -27,6 +27,8 @@ interface ValveSimParams {
     | 'ozaki_neocuspidization'
     | 'ross_pulmonary_autograft'
     | 'transcatheter_tmvr_valve'
+    | 'valve_in_valve_tavr'
+    | 'melody_tpvr_conduit'
     | 'mitral_bileaflet'
     | 'lv_chamber';
   annulus_diameter_mm: number;
@@ -94,7 +96,11 @@ function normalize(raw: Partial<ValveSimParams>): ValveSimParams {
                                   ? 'ross_pulmonary_autograft'
                                   : aRaw === 'transcatheter_tmvr_valve'
                                     ? 'transcatheter_tmvr_valve'
-                                    : aRaw === 'mitral_bileaflet'
+                                    : aRaw === 'valve_in_valve_tavr'
+                                      ? 'valve_in_valve_tavr'
+                                      : aRaw === 'melody_tpvr_conduit'
+                                        ? 'melody_tpvr_conduit'
+                                        : aRaw === 'mitral_bileaflet'
                   ? 'mitral_bileaflet'
                   : aRaw === 'lv_chamber'
                     ? 'lv_chamber'

@@ -16,6 +16,8 @@ export type AnatomyMode =
   | 'ozaki_neocuspidization'
   | 'ross_pulmonary_autograft'
   | 'transcatheter_tmvr_valve'
+  | 'valve_in_valve_tavr'
+  | 'melody_tpvr_conduit'
   | 'mitral_bileaflet'
   | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';

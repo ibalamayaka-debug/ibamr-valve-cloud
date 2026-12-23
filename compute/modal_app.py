@@ -52,9 +52,9 @@ def fastapi_app():
     def health():
         return {
             "status": "ok",
-            "rev": "v12-ross-tmvr",
+            "rev": "v13-melody-viv",
             "engine": "IBAMR-3D-IBFEMethod-libMesh-SAMRAI-AMR",
-            "anatomies": ["aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "mitral_annuloplasty_ring", "aortic_root_david", "ebstein_tricuspid", "mitraclip_double_orifice", "ozaki_neocuspidization", "ross_pulmonary_autograft", "transcatheter_tmvr_valve", "mitral_bileaflet", "lv_chamber"],
+            "anatomies": ["aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm", "unicuspid_aortic", "mitral_annuloplasty_ring", "aortic_root_david", "ebstein_tricuspid", "mitraclip_double_orifice", "ozaki_neocuspidization", "ross_pulmonary_autograft", "transcatheter_tmvr_valve", "valve_in_valve_tavr", "melody_tpvr_conduit", "mitral_bileaflet", "lv_chamber"],
         }
 
     @web_app.post("/simulate")

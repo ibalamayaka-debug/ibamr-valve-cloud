@@ -186,6 +186,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '🎯 瓣中瓣 ViV-TAVR 衰败生物瓣挽救 (双支架缩腰高梯度 · D=21 mm)',
+      p: { anatomy: 'valve_in_valve_tavr', annulus_diameter_mm: 21.0, leaflet_modulus_kpa: 92, driving_dp_mmhg: 86, heart_rate_bpm: 74, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🎵 经导管肺动脉瓣置换 Melody TPVR (牛颈静脉瓣低压管道 · D=22 mm)',
+      p: { anatomy: 'melody_tpvr_conduit', annulus_diameter_mm: 22.0, leaflet_modulus_kpa: 36, driving_dp_mmhg: 24, heart_rate_bpm: 76, blood_viscosity_mpas: 3.5 },
+    },
+    {
       label: '🌱 Ross 自体肺动脉瓣根部移植 (柔顺活体三叶 + 扩张新窦 · D=26 mm)',
       p: { anatomy: 'ross_pulmonary_autograft', annulus_diameter_mm: 26.0, leaflet_modulus_kpa: 38, driving_dp_mmhg: 66, heart_rate_bpm: 72, blood_viscosity_mpas: 3.5 },
     },
@@ -335,6 +343,8 @@ export const App: React.FC = () => {
               <option value="ozaki_neocuspidization">{t.anatOzaki}</option>
               <option value="ross_pulmonary_autograft">{t.anatRoss}</option>
               <option value="transcatheter_tmvr_valve">{t.anatTmvr}</option>
+              <option value="valve_in_valve_tavr">{t.anatVivTavr}</option>
+              <option value="melody_tpvr_conduit">{t.anatMelodyTpvr}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>
