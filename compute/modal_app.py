@@ -52,9 +52,9 @@ def fastapi_app():
     def health():
         return {
             "status": "ok",
-            "rev": "v6-bmhv-pulm",
+            "rev": "v7-tricuspid-venous",
             "engine": "IBAMR-3D-IBFEMethod-libMesh-SAMRAI-AMR",
-            "anatomies": ["aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "mitral_bileaflet", "lv_chamber"],
+            "anatomies": ["aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "mitral_bileaflet", "lv_chamber"],
         }
 
     @web_app.post("/simulate")

@@ -9,7 +9,16 @@ export interface Env {
 }
 
 interface ValveSimParams {
-  anatomy: 'aortic_tricuspid' | 'bicuspid_aortic' | 'tavr_bioprosthetic' | 'mechanical_bileaflet' | 'pulmonary_tricuspid' | 'mitral_bileaflet' | 'lv_chamber';
+  anatomy:
+    | 'aortic_tricuspid'
+    | 'bicuspid_aortic'
+    | 'tavr_bioprosthetic'
+    | 'mechanical_bileaflet'
+    | 'pulmonary_tricuspid'
+    | 'tricuspid_valve'
+    | 'venous_bileaflet'
+    | 'mitral_bileaflet'
+    | 'lv_chamber';
   annulus_diameter_mm: number;
   leaflet_modulus_kpa: number;
   driving_dp_mmhg: number;
@@ -51,11 +60,15 @@ function normalize(raw: Partial<ValveSimParams>): ValveSimParams {
           ? 'mechanical_bileaflet'
           : aRaw === 'pulmonary_tricuspid'
             ? 'pulmonary_tricuspid'
-            : aRaw === 'mitral_bileaflet'
-              ? 'mitral_bileaflet'
-              : aRaw === 'lv_chamber'
-                ? 'lv_chamber'
-                : 'aortic_tricuspid';
+            : aRaw === 'tricuspid_valve'
+              ? 'tricuspid_valve'
+              : aRaw === 'venous_bileaflet'
+                ? 'venous_bileaflet'
+                : aRaw === 'mitral_bileaflet'
+                  ? 'mitral_bileaflet'
+                  : aRaw === 'lv_chamber'
+                    ? 'lv_chamber'
+                    : 'aortic_tricuspid';
   const annulus_diameter_mm = Number(Math.min(Math.max(Number(raw.annulus_diameter_mm ?? 24.0), 18.0), 34.0).toFixed(1));
   const leaflet_modulus_kpa = Number(Math.min(Math.max(Number(raw.leaflet_modulus_kpa ?? 55), 25), 450).toFixed(0));
   const driving_dp_mmhg = Number(Math.min(Math.max(Number(raw.driving_dp_mmhg ?? 65), 20), 120).toFixed(0));
@@ -211,7 +224,7 @@ export default {
 
       const idxRaw = await env.IBAMR_VALVE_KV.get('index:cases');
       const idxList: Array<{ case_key: string }> = idxRaw ? JSON.parse(idxRaw) : [];
-      const updated = [payload.metrics as { case_key: string }, ...idxList.filter((x) => x.case_key !== caseKey)].slice(0, 24);
+      const updated = [payload.metrics as { case_key: string }, ...idxList.filter((x) => x.case_key !== caseKey)].slice(0, 48);
       await Promise.all([
         env.IBAMR_VALVE_KV.put('index:cases', JSON.stringify(updated)),
         env.RATE_LIMIT_KV.put(rlKey, String(used + 1), { expirationTtl: 3900 }),

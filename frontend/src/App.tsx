@@ -186,6 +186,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '💙 右心三尖瓣扩张反流 (D=32 mm · 32 kPa 柔软非对称三叶)',
+      p: { anatomy: 'tricuspid_valve', annulus_diameter_mm: 32.0, leaflet_modulus_kpa: 32, driving_dp_mmhg: 25, heart_rate_bpm: 76, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🩸 深静脉双叶瓣膜 & DVT 窦袋滞留涡 (D=18 mm · 22 mmHg)',
+      p: { anatomy: 'venous_bileaflet', annulus_diameter_mm: 18.0, leaflet_modulus_kpa: 40, driving_dp_mmhg: 22, heart_rate_bpm: 58, blood_viscosity_mpas: 4.4 },
+    },
+    {
       label: '⚙️ 圣犹达双叶机械瓣 BMHV (240 kPa 刚性双片 · 三股射流)',
       p: { anatomy: 'mechanical_bileaflet', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 240, driving_dp_mmhg: 75, heart_rate_bpm: 75, blood_viscosity_mpas: 3.5 },
     },
@@ -275,6 +283,8 @@ export const App: React.FC = () => {
               <option value="tavr_bioprosthetic">{t.anatTavr}</option>
               <option value="mechanical_bileaflet">{t.anatBmhv}</option>
               <option value="pulmonary_tricuspid">{t.anatPulm}</option>
+              <option value="tricuspid_valve">{t.anatTricuspid}</option>
+              <option value="venous_bileaflet">{t.anatVenous}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>
@@ -389,7 +399,7 @@ export const App: React.FC = () => {
           <section className="panel-section">
             <div className="section-title"><Database size={14} /> {t.recentCases}</div>
             <div className="cache-list">
-              {cachedList.slice(0, 16).map((c) => (
+              {cachedList.map((c) => (
                 <button
                   key={c.case_key}
                   type="button"

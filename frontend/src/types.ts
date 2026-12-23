@@ -4,6 +4,8 @@ export type AnatomyMode =
   | 'tavr_bioprosthetic'
   | 'mechanical_bileaflet'
   | 'pulmonary_tricuspid'
+  | 'tricuspid_valve'
+  | 'venous_bileaflet'
   | 'mitral_bileaflet'
   | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';

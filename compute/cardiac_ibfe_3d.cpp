@@ -63,7 +63,9 @@ enum AnatomyMode
     BICUSPID_AORTIC = 3,
     TAVR_BIOPROSTHETIC = 4,
     MECHANICAL_BILEAFLET = 5,
-    PULMONARY_TRICUSPID = 6
+    PULMONARY_TRICUSPID = 6,
+    TRICUSPID_VALVE = 7,
+    VENOUS_BILEAFLET = 8
 };
 
 struct SimConfig
@@ -163,6 +165,23 @@ inline double chamber_radius_at(const double x, const double theta)
         const double env = std::exp(-std::pow((x - (g_cfg.x_valve + 0.32 * g_cfg.D)) / (0.38 * g_cfg.D), 2.0));
         const double s3 = std::sin(1.5 * theta);
         return R * (1.0 + 0.22 * expand + 0.16 * s3 * s3 * env);
+    }
+    else if (g_cfg.mode == TRICUSPID_VALVE)
+    {
+        // Asymmetric D-shaped right-heart tricuspid annulus transitioning into dilated RV free wall
+        const double s_rel = (x - (g_cfg.x_valve - 0.10 * g_cfg.D)) / (0.36 * g_cfg.D);
+        const double expand = 0.5 * (1.0 + std::tanh(2.0 * s_rel));
+        const double d_shape = 0.12 * std::cos(theta) - 0.06 * std::cos(2.0 * theta);
+        return R * (1.0 + (0.32 + d_shape) * expand);
+    }
+    else if (g_cfg.mode == VENOUS_BILEAFLET)
+    {
+        // Deep femoral/saphenous venous valve: prominent 2-lobed venous sinus pockets (+38% bulge!)
+        const double x_sin = g_cfg.x_valve + 0.48 * g_cfg.D;
+        const double w_sin = 0.52 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double s2 = std::cos(theta);
+        return R * (1.0 + 0.38 * (0.35 + 0.65 * s2 * s2) * env);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -336,6 +355,19 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         {
             specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.96, 0.92, 0.08 * R});
         }
+    }
+    else if (g_cfg.mode == TRICUSPID_VALVE)
+    {
+        // Asymmetric right-heart tricuspid valve: large anterior (150 deg), posterior (115 deg), tethered septal (90 deg)
+        specs.push_back({0.0, M_PI * 0.42, 1.14, 0.14 * R});
+        specs.push_back({2.25, M_PI * 0.32, 0.94, 0.14 * R});
+        specs.push_back({-2.05, M_PI * 0.25, 0.80, 0.16 * R});
+    }
+    else if (g_cfg.mode == VENOUS_BILEAFLET)
+    {
+        // Deep semi-lunar bicuspid venous valve: tall flexible cusps projecting into deep venous sinus pockets
+        specs.push_back({0.0, M_PI * 0.48, 1.24, 0.06 * R});
+        specs.push_back({M_PI, M_PI * 0.48, 1.24, 0.06 * R});
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -1066,6 +1098,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = MECHANICAL_BILEAFLET;
         else if (anatomy_str == "pulmonary_tricuspid")
             g_cfg.mode = PULMONARY_TRICUSPID;
+        else if (anatomy_str == "tricuspid_valve")
+            g_cfg.mode = TRICUSPID_VALVE;
+        else if (anatomy_str == "venous_bileaflet")
+            g_cfg.mode = VENOUS_BILEAFLET;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 
