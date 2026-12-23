@@ -73,7 +73,9 @@ enum AnatomyMode
     AORTIC_ROOT_DAVID = 13,
     EBSTEIN_TRICUSPID = 14,
     MITRACLIP_DOUBLE_ORIFICE = 15,
-    OZAKI_NEOCUSPID = 16
+    OZAKI_NEOCUSPID = 16,
+    ROSS_AUTOGRAFT = 17,
+    TRANSCATHETER_TMVR = 18
 };
 
 struct SimConfig
@@ -260,6 +262,23 @@ inline double chamber_radius_at(const double x, const double theta)
         const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
         const double s3 = std::sin(1.5 * theta);
         return R * (1.0 + 0.26 * s3 * s3 * env);
+    }
+    else if (g_cfg.mode == ROSS_AUTOGRAFT)
+    {
+        // Ross Procedure Pulmonary Autograft in Aortic Root: compliant dilated neo-aortic sinuses (+34% tri-lobed bulge!)
+        const double x_sin = g_cfg.x_valve + 0.44 * g_cfg.D;
+        const double w_sin = 0.48 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double s3 = std::sin(1.5 * theta);
+        return R * (1.0 + (0.08 + 0.26 * s3 * s3) * env);
+    }
+    else if (g_cfg.mode == TRANSCATHETER_TMVR)
+    {
+        // Transcatheter Mitral Valve Replacement (TMVR): cylindrical stent-frame waist projecting into dilated LV chamber
+        const double s_rel = (x - (g_cfg.x_valve + 0.14 * g_cfg.D)) / (0.32 * g_cfg.D);
+        const double expand = 0.5 * (1.0 + std::tanh(2.4 * s_rel));
+        const double stent_env = std::exp(-std::pow((x - g_cfg.x_valve) / (0.28 * g_cfg.D), 2.0));
+        return R * (1.0 - 0.08 * stent_env + 0.36 * expand);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -504,6 +523,22 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         for (int k = 0; k < 3; ++k)
         {
             specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.98, 1.18, 0.01 * R});
+        }
+    }
+    else if (g_cfg.mode == ROSS_AUTOGRAFT)
+    {
+        // Ross Pulmonary Autograft: 3 thin, ultra-pliable living pulmonary cusps inside dilated neo-aortic sinuses
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.96, 1.08, 0.02 * R});
+        }
+    }
+    else if (g_cfg.mode == TRANSCATHETER_TMVR)
+    {
+        // TMVR Bioprosthetic Trileaflet Valve inside cylindrical mitral stent frame (protruding slightly into LVOT)
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.94, 0.96, 0.04 * R});
         }
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
@@ -1255,6 +1290,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = MITRACLIP_DOUBLE_ORIFICE;
         else if (anatomy_str == "ozaki_neocuspidization")
             g_cfg.mode = OZAKI_NEOCUSPID;
+        else if (anatomy_str == "ross_pulmonary_autograft")
+            g_cfg.mode = ROSS_AUTOGRAFT;
+        else if (anatomy_str == "transcatheter_tmvr_valve")
+            g_cfg.mode = TRANSCATHETER_TMVR;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 

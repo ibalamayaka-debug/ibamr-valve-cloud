@@ -14,6 +14,8 @@ export type AnatomyMode =
   | 'ebstein_tricuspid'
   | 'mitraclip_double_orifice'
   | 'ozaki_neocuspidization'
+  | 'ross_pulmonary_autograft'
+  | 'transcatheter_tmvr_valve'
   | 'mitral_bileaflet'
   | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';

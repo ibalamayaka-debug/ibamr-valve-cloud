@@ -186,6 +186,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '🌱 Ross 自体肺动脉瓣根部移植 (柔顺活体三叶 + 扩张新窦 · D=26 mm)',
+      p: { anatomy: 'ross_pulmonary_autograft', annulus_diameter_mm: 26.0, leaflet_modulus_kpa: 38, driving_dp_mmhg: 66, heart_rate_bpm: 72, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '⚙️ 经导管二尖瓣置换 TMVR 生物瓣 (圆柱支架凸入 LVOT · D=29 mm)',
+      p: { anatomy: 'transcatheter_tmvr_valve', annulus_diameter_mm: 29.0, leaflet_modulus_kpa: 76, driving_dp_mmhg: 34, heart_rate_bpm: 74, blood_viscosity_mpas: 3.5 },
+    },
+    {
       label: '📎 经导管 MitraClip 缘对缘双瓣口修复 (8字缩腰 + 双孔射流 · D=28 mm)',
       p: { anatomy: 'mitraclip_double_orifice', annulus_diameter_mm: 28.0, leaflet_modulus_kpa: 52, driving_dp_mmhg: 32, heart_rate_bpm: 74, blood_viscosity_mpas: 3.5 },
     },
@@ -325,6 +333,8 @@ export const App: React.FC = () => {
               <option value="ebstein_tricuspid">{t.anatEbstein}</option>
               <option value="mitraclip_double_orifice">{t.anatMitraClip}</option>
               <option value="ozaki_neocuspidization">{t.anatOzaki}</option>
+              <option value="ross_pulmonary_autograft">{t.anatRoss}</option>
+              <option value="transcatheter_tmvr_valve">{t.anatTmvr}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>

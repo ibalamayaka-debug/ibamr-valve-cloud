@@ -25,6 +25,8 @@ interface ValveSimParams {
     | 'ebstein_tricuspid'
     | 'mitraclip_double_orifice'
     | 'ozaki_neocuspidization'
+    | 'ross_pulmonary_autograft'
+    | 'transcatheter_tmvr_valve'
     | 'mitral_bileaflet'
     | 'lv_chamber';
   annulus_diameter_mm: number;
@@ -88,7 +90,11 @@ function normalize(raw: Partial<ValveSimParams>): ValveSimParams {
                               ? 'mitraclip_double_orifice'
                               : aRaw === 'ozaki_neocuspidization'
                                 ? 'ozaki_neocuspidization'
-                                : aRaw === 'mitral_bileaflet'
+                                : aRaw === 'ross_pulmonary_autograft'
+                                  ? 'ross_pulmonary_autograft'
+                                  : aRaw === 'transcatheter_tmvr_valve'
+                                    ? 'transcatheter_tmvr_valve'
+                                    : aRaw === 'mitral_bileaflet'
                   ? 'mitral_bileaflet'
                   : aRaw === 'lv_chamber'
                     ? 'lv_chamber'
