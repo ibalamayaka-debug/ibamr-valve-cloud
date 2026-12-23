@@ -65,7 +65,9 @@ enum AnatomyMode
     MECHANICAL_BILEAFLET = 5,
     PULMONARY_TRICUSPID = 6,
     TRICUSPID_VALVE = 7,
-    VENOUS_BILEAFLET = 8
+    VENOUS_BILEAFLET = 8,
+    QUADRICUSPID_AORTIC = 9,
+    MARFAN_ROOT_ANEURYSM = 10
 };
 
 struct SimConfig
@@ -182,6 +184,24 @@ inline double chamber_radius_at(const double x, const double theta)
         const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
         const double s2 = std::cos(theta);
         return R * (1.0 + 0.38 * (0.35 + 0.65 * s2 * s2) * env);
+    }
+    else if (g_cfg.mode == QUADRICUSPID_AORTIC)
+    {
+        // Rare congenital 4-lobed Quadricuspid Aortic Valve (QAV) sinus root
+        const double x_sin = g_cfg.x_valve + 0.36 * g_cfg.D;
+        const double w_sin = 0.42 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double s4 = std::sin(2.0 * theta);
+        return R * (1.0 + 0.24 * s4 * s4 * env);
+    }
+    else if (g_cfg.mode == MARFAN_ROOT_ANEURYSM)
+    {
+        // Marfan Syndrome Pear-Shaped Annuloaortic Ectasia (+42% massive dilated Valsalva root & STJ effacement!)
+        const double x_sin = g_cfg.x_valve + 0.52 * g_cfg.D;
+        const double w_sin = 0.62 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double s3 = std::sin(1.5 * theta);
+        return R * (1.0 + (0.32 + 0.14 * s3 * s3) * env);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -368,6 +388,22 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         // Deep semi-lunar bicuspid venous valve: tall flexible cusps projecting into deep venous sinus pockets
         specs.push_back({0.0, M_PI * 0.48, 1.24, 0.06 * R});
         specs.push_back({M_PI, M_PI * 0.48, 1.24, 0.06 * R});
+    }
+    else if (g_cfg.mode == QUADRICUSPID_AORTIC)
+    {
+        // Hurwitz-Roberts Type B Quadricuspid Aortic Valve: 3 equal major cusps + 1 smaller accessory cusp (central AR jet!)
+        specs.push_back({0.0, M_PI * 0.27, 1.00, 0.12 * R});
+        specs.push_back({0.56 * M_PI, M_PI * 0.27, 1.00, 0.12 * R});
+        specs.push_back({1.12 * M_PI, M_PI * 0.27, 1.00, 0.12 * R});
+        specs.push_back({1.64 * M_PI, M_PI * 0.17, 0.78, 0.18 * R});
+    }
+    else if (g_cfg.mode == MARFAN_ROOT_ANEURYSM)
+    {
+        // Marfan stretched commissures pulling 3 thin cusps radially outward -> incomplete central coaptation!
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.94, 0.96, 0.22 * R});
+        }
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -1102,6 +1138,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = TRICUSPID_VALVE;
         else if (anatomy_str == "venous_bileaflet")
             g_cfg.mode = VENOUS_BILEAFLET;
+        else if (anatomy_str == "quadricuspid_aortic")
+            g_cfg.mode = QUADRICUSPID_AORTIC;
+        else if (anatomy_str == "marfan_root_aneurysm")
+            g_cfg.mode = MARFAN_ROOT_ANEURYSM;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 

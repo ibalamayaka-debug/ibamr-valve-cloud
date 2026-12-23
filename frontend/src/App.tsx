@@ -186,6 +186,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '🍀 先天性四叶主动脉瓣 QAV (3 大叶 + 1 副叶 · D=24 mm)',
+      p: { anatomy: 'quadricuspid_aortic', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 65, driving_dp_mmhg: 70, heart_rate_bpm: 74, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🎈 马方综合征主动脉根部大瘤扩张 (D=30 mm · 牵拉对合不全)',
+      p: { anatomy: 'marfan_root_aneurysm', annulus_diameter_mm: 30.0, leaflet_modulus_kpa: 48, driving_dp_mmhg: 75, heart_rate_bpm: 72, blood_viscosity_mpas: 3.5 },
+    },
+    {
       label: '💙 右心三尖瓣扩张反流 (D=32 mm · 32 kPa 柔软非对称三叶)',
       p: { anatomy: 'tricuspid_valve', annulus_diameter_mm: 32.0, leaflet_modulus_kpa: 32, driving_dp_mmhg: 25, heart_rate_bpm: 76, blood_viscosity_mpas: 3.5 },
     },
@@ -285,6 +293,8 @@ export const App: React.FC = () => {
               <option value="pulmonary_tricuspid">{t.anatPulm}</option>
               <option value="tricuspid_valve">{t.anatTricuspid}</option>
               <option value="venous_bileaflet">{t.anatVenous}</option>
+              <option value="quadricuspid_aortic">{t.anatQav}</option>
+              <option value="marfan_root_aneurysm">{t.anatMarfan}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>

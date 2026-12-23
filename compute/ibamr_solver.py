@@ -40,7 +40,7 @@ class ValveSimParams:
 
     def normalized(self) -> "ValveSimParams":
         a_raw = str(self.anatomy).lower().strip()
-        if a_raw in ("mitral_bileaflet", "lv_chamber", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet"):
+        if a_raw in ("mitral_bileaflet", "lv_chamber", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "pulmonary_tricuspid", "tricuspid_valve", "venous_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm"):
             anatomy = a_raw
         else:
             anatomy = "aortic_tricuspid"
@@ -675,7 +675,7 @@ SpongeLayerForceFunction {{
 
         p_base = (
             80.0
-            if p.anatomy in ("aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet")
+            if p.anatomy in ("aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic", "mechanical_bileaflet", "quadricuspid_aortic", "marfan_root_aneurysm")
             else (18.0 if p.anatomy == "pulmonary_tricuspid" else (8.0 if p.anatomy in ("tricuspid_valve", "venous_bileaflet") else (12.0 if p.anatomy == "mitral_bileaflet" else 75.0)))
         )
         all_frames_vtps: List[Dict[str, str]] = []

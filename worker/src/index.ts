@@ -17,6 +17,8 @@ interface ValveSimParams {
     | 'pulmonary_tricuspid'
     | 'tricuspid_valve'
     | 'venous_bileaflet'
+    | 'quadricuspid_aortic'
+    | 'marfan_root_aneurysm'
     | 'mitral_bileaflet'
     | 'lv_chamber';
   annulus_diameter_mm: number;
@@ -64,7 +66,11 @@ function normalize(raw: Partial<ValveSimParams>): ValveSimParams {
               ? 'tricuspid_valve'
               : aRaw === 'venous_bileaflet'
                 ? 'venous_bileaflet'
-                : aRaw === 'mitral_bileaflet'
+                : aRaw === 'quadricuspid_aortic'
+                  ? 'quadricuspid_aortic'
+                  : aRaw === 'marfan_root_aneurysm'
+                    ? 'marfan_root_aneurysm'
+                    : aRaw === 'mitral_bileaflet'
                   ? 'mitral_bileaflet'
                   : aRaw === 'lv_chamber'
                     ? 'lv_chamber'

@@ -6,6 +6,8 @@ export type AnatomyMode =
   | 'pulmonary_tricuspid'
   | 'tricuspid_valve'
   | 'venous_bileaflet'
+  | 'quadricuspid_aortic'
+  | 'marfan_root_aneurysm'
   | 'mitral_bileaflet'
   | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';
