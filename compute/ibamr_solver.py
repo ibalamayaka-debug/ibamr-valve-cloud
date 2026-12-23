@@ -31,7 +31,7 @@ MMHG_TO_DYNE = 1333.22 # 1 mmHg = 1333.22 dyne/cm^2
 
 @dataclass(frozen=True)
 class ValveSimParams:
-    anatomy: str = "aortic_tricuspid"     # aortic_tricuspid | mitral_bileaflet | lv_chamber
+    anatomy: str = "aortic_tricuspid"     # aortic_tricuspid | bicuspid_aortic | tavr_bioprosthetic | mitral_bileaflet | lv_chamber
     annulus_diameter_mm: float = 24.0     # Valve annulus diameter D [18 .. 34 mm]
     leaflet_modulus_kpa: float = 55.0     # Hyperelastic leaflet effective modulus [25 .. 450 kPa]
     driving_dp_mmhg: float = 65.0         # Systolic ventricular driving gradient [20 .. 120 mmHg]
@@ -40,10 +40,8 @@ class ValveSimParams:
 
     def normalized(self) -> "ValveSimParams":
         a_raw = str(self.anatomy).lower().strip()
-        if a_raw == "mitral_bileaflet":
-            anatomy = "mitral_bileaflet"
-        elif a_raw == "lv_chamber":
-            anatomy = "lv_chamber"
+        if a_raw in ("mitral_bileaflet", "lv_chamber", "bicuspid_aortic", "tavr_bioprosthetic"):
+            anatomy = a_raw
         else:
             anatomy = "aortic_tricuspid"
         d = round(min(max(float(self.annulus_diameter_mm), 18.0), 34.0), 1)
@@ -72,12 +70,18 @@ class ValveSimParams:
 def _poly_to_ascii(poly) -> str:
     import vtk
 
+    if poly is None or poly.GetNumberOfPoints() == 0:
+        return ""
     w = vtk.vtkXMLPolyDataWriter()
     w.SetWriteToOutputString(True)
     w.SetInputData(poly)
-    w.SetDataModeToAscii()
+    w.SetDataModeToBinary()
+    w.SetCompressorTypeToZLib()
+    w.SetHeaderTypeToUInt32()
+    if hasattr(w, "SetIdTypeToInt32"):
+        w.SetIdTypeToInt32()
     if w.Write() != 1:
-        raise RuntimeError("Failed serializing VTP")
+        raise RuntimeError("Failed serializing binary-zlib VTP")
     return w.GetOutputString()
 
 
@@ -669,7 +673,7 @@ SpongeLayerForceFunction {{
         if not bin_files:
             raise RuntimeError("IBAMR finished without emitting frame_*.bin")
 
-        p_base = 80.0 if p.anatomy == "aortic_tricuspid" else (12.0 if p.anatomy == "mitral_bileaflet" else 75.0)
+        p_base = 80.0 if p.anatomy in ("aortic_tricuspid", "bicuspid_aortic", "tavr_bioprosthetic") else (12.0 if p.anatomy == "mitral_bileaflet" else 75.0)
         all_frames_vtps: List[Dict[str, str]] = []
         frame_stats: List[Dict[str, float]] = []
 
@@ -721,7 +725,7 @@ SpongeLayerForceFunction {{
             }
 
         metrics = {
-            "rev": "v4",
+            "rev": "v5-bav-tavr",
             "case_key": case_key,
             "solver": "IBAMR 3D (IBFEMethod + libMesh HEX8 + INSStaggered SAMRAI AMR)",
             "params": asdict(p),

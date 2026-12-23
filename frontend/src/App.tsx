@@ -186,6 +186,22 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: ValveSimParams }> = [
     {
+      label: '🌀 先天性二叶主动脉瓣 BAV (偏心射流 + 升主动脉扩张)',
+      p: { anatomy: 'bicuspid_aortic', annulus_diameter_mm: 25.0, leaflet_modulus_kpa: 145, driving_dp_mmhg: 88, heart_rate_bpm: 78, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🦾 TAVR 经导管生物瓣膜 (瓣上三叶 + 新窦滞留涡)',
+      p: { anatomy: 'tavr_bioprosthetic', annulus_diameter_mm: 23.0, leaflet_modulus_kpa: 115, driving_dp_mmhg: 70, heart_rate_bpm: 72, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '💓 二尖瓣扩张脱垂高负荷 (D=32 mm · 30 kPa 软瓣)',
+      p: { anatomy: 'mitral_bileaflet', annulus_diameter_mm: 32.0, leaflet_modulus_kpa: 30, driving_dp_mmhg: 80, heart_rate_bpm: 92, blood_viscosity_mpas: 3.5 },
+    },
+    {
+      label: '🔥 高血压高阻心室 + 硬化流出道瓣 (110 mmHg · 195 kPa)',
+      p: { anatomy: 'lv_chamber', annulus_diameter_mm: 22.0, leaflet_modulus_kpa: 195, driving_dp_mmhg: 110, heart_rate_bpm: 95, blood_viscosity_mpas: 4.8 },
+    },
+    {
       label: '🫀 正常主动脉三叶瓣 (55 kPa 柔软开合)',
       p: { anatomy: 'aortic_tricuspid', annulus_diameter_mm: 24.0, leaflet_modulus_kpa: 55, driving_dp_mmhg: 65, heart_rate_bpm: 72, blood_viscosity_mpas: 3.5 },
     },
@@ -239,6 +255,8 @@ export const App: React.FC = () => {
               onChange={(e) => setParams({ ...params, anatomy: e.target.value as AnatomyMode })}
             >
               <option value="aortic_tricuspid">{t.anatAortic}</option>
+              <option value="bicuspid_aortic">{t.anatBav}</option>
+              <option value="tavr_bioprosthetic">{t.anatTavr}</option>
               <option value="mitral_bileaflet">{t.anatMitral}</option>
               <option value="lv_chamber">{t.anatLV}</option>
             </select>

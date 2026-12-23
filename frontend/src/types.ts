@@ -1,4 +1,9 @@
-export type AnatomyMode = 'aortic_tricuspid' | 'mitral_bileaflet' | 'lv_chamber';
+export type AnatomyMode =
+  | 'aortic_tricuspid'
+  | 'bicuspid_aortic'
+  | 'tavr_bioprosthetic'
+  | 'mitral_bileaflet'
+  | 'lv_chamber';
 export type FluidFieldId = 'U_mag' | 'Vorticity_s' | 'p_mmhg';
 export type LeafletFieldId = 'Stress_kpa' | 'Disp_mm' | 'Leaflet_ID';
 export type PaletteId = 'cardiac' | 'coolwarm' | 'viridis';

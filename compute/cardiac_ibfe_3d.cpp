@@ -59,7 +59,9 @@ enum AnatomyMode
 {
     AORTIC_TRICUSPID = 0,
     MITRAL_BILEAFLET = 1,
-    LV_CHAMBER = 2
+    LV_CHAMBER = 2,
+    BICUSPID_AORTIC = 3,
+    TAVR_BIOPROSTHETIC = 4
 };
 
 struct SimConfig
@@ -119,6 +121,28 @@ inline double chamber_radius_at(const double x, const double theta)
         const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
         const double s3 = std::sin(1.5 * theta);
         return R * (1.0 + 0.24 * s3 * s3 * env);
+    }
+    else if (g_cfg.mode == BICUSPID_AORTIC)
+    {
+        // BAV: 2-lobed asymmetric sinus + post-stenotic eccentric ascending aortic dilation (aortopathy!)
+        const double x_sin = g_cfg.x_valve + 0.34 * g_cfg.D;
+        const double w_sin = 0.40 * g_cfg.D;
+        const double env_sin = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double s2 = std::sin(theta);
+        const double x_asc = g_cfg.x_valve + 1.02 * g_cfg.D;
+        const double w_asc = 0.55 * g_cfg.D;
+        const double env_asc = std::exp(-std::pow((x - x_asc) / w_asc, 2.0));
+        const double ecc = 0.5 * (1.0 + std::cos(theta - 0.85)); // eccentric convex ascending bulge
+        return R * (1.0 + 0.22 * s2 * s2 * env_sin + (0.14 + 0.18 * ecc) * env_asc);
+    }
+    else if (g_cfg.mode == TAVR_BIOPROSTHETIC)
+    {
+        // TAVR: deep native 3-lobed Valsalva neo-sinus pocket outside supra-annular bioprosthetic frame
+        const double x_sin = g_cfg.x_valve + 0.44 * g_cfg.D;
+        const double w_sin = 0.46 * g_cfg.D;
+        const double env = std::exp(-std::pow((x - x_sin) / w_sin, 2.0));
+        const double s3 = std::sin(1.5 * theta);
+        return R * (1.0 + 0.34 * s3 * s3 * env);
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
     {
@@ -263,6 +287,20 @@ void build_leaflets_mesh(libMesh::MeshBase& mesh, SurfaceMap& surf_out)
         for (int k = 0; k < 3; ++k)
         {
             specs.push_back({k * (2.0 * M_PI / 3.0), M_PI / 3.0 * 0.97, 1.0, 0.07 * R});
+        }
+    }
+    else if (g_cfg.mode == BICUSPID_AORTIC)
+    {
+        // Sievers Type 1 Congenital BAV: large fused raphe cusp (~212 deg) + smaller non-fused cusp (~140 deg)
+        specs.push_back({0.0, M_PI * 0.59, 1.12, 0.12 * R});
+        specs.push_back({M_PI, M_PI * 0.38, 0.86, 0.05 * R});
+    }
+    else if (g_cfg.mode == TAVR_BIOPROSTHETIC)
+    {
+        // Supra-annular 3-cusp bovine pericardial TAVR bioprosthesis (taller, crisp coaptation posts)
+        for (int k = 0; k < 3; ++k)
+        {
+            specs.push_back({k * (2.0 * M_PI / 3.0) + M_PI / 6.0, M_PI / 3.0 * 0.96, 1.15, 0.06 * R});
         }
     }
     else if (g_cfg.mode == MITRAL_BILEAFLET)
@@ -960,6 +998,10 @@ int main(int argc, char* argv[])
             g_cfg.mode = MITRAL_BILEAFLET;
         else if (anatomy_str == "lv_chamber")
             g_cfg.mode = LV_CHAMBER;
+        else if (anatomy_str == "bicuspid_aortic")
+            g_cfg.mode = BICUSPID_AORTIC;
+        else if (anatomy_str == "tavr_bioprosthetic")
+            g_cfg.mode = TAVR_BIOPROSTHETIC;
         else
             g_cfg.mode = AORTIC_TRICUSPID;
 
